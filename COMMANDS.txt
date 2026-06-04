@@ -1,0 +1,105 @@
+╔════════════════════════════════════════════════════════════════════════════════╗
+║                         QUICK COMMAND REFERENCE                               ║
+╚════════════════════════════════════════════════════════════════════════════════╝
+
+📍 LOCATION
+═══════════════════════════════════════════════════════════════════════════════
+cd /Users/naveengunapaneni/Desktop/xauusd_phase1
+
+
+🔧 SETUP (First Time Only)
+═══════════════════════════════════════════════════════════════════════════════
+source .venv/bin/activate
+pip install -r requirements.txt
+
+
+🚀 RUN TRADING SYSTEM
+═══════════════════════════════════════════════════════════════════════════════
+source .venv/bin/activate
+python3 main.py
+
+Then respond to signals:
+  A = Approve trade
+  R = Reject signal
+  M = Modify SL/TP
+  Q = Quit
+
+
+📊 RUN BACKTESTING
+═══════════════════════════════════════════════════════════════════════════════
+source .venv/bin/activate
+python3 backtest.py
+
+
+📈 CHECK RESULTS
+═══════════════════════════════════════════════════════════════════════════════
+cat logs/trades.csv      # All executed trades
+cat logs/signals.csv     # All generated signals
+
+
+⚙️  EDIT CONFIGURATION
+═══════════════════════════════════════════════════════════════════════════════
+nano config/settings.py
+
+Key settings to adjust:
+  - min_confluence_score: 0.60 (lower = more signals)
+  - risk_per_trade: 0.02 (2% risk per trade)
+  - max_trades_per_day: 5
+  - ema_fast: 20
+  - ema_slow: 50
+
+
+📚 VIEW DOCUMENTATION
+═══════════════════════════════════════════════════════════════════════════════
+cat README.md                    # Complete documentation
+cat QUICKSTART.md                # 5-minute setup
+cat ARCHITECTURE.md              # System design
+cat SETUP_GUIDE.md               # This setup guide
+
+
+🎯 TYPICAL WORKFLOW
+═══════════════════════════════════════════════════════════════════════════════
+
+1. Activate environment:
+   source .venv/bin/activate
+
+2. Run backtest to validate:
+   python3 backtest.py
+
+3. Run live trading:
+   python3 main.py
+
+4. Respond to signals:
+   Type 'A' to approve, 'R' to reject, 'M' to modify, 'Q' to quit
+
+5. Check results:
+   cat logs/trades.csv
+
+
+💡 TIPS
+═══════════════════════════════════════════════════════════════════════════════
+
+• Always activate virtual environment first:
+  source .venv/bin/activate
+
+• Use python3 (not python):
+  python3 main.py
+
+• Lower confluence for more signals:
+  Edit config/settings.py and change min_confluence_score to 0.50
+
+• Check logs after trading:
+  cat logs/trades.csv
+
+• Backtest before paper trading:
+  python3 backtest.py
+
+
+🚀 GET STARTED NOW
+═══════════════════════════════════════════════════════════════════════════════
+
+source .venv/bin/activate
+python3 main.py
+
+Happy Trading! 📈
+

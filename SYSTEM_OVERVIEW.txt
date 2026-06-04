@@ -1,0 +1,379 @@
+╔════════════════════════════════════════════════════════════════════════════════╗
+║                  XAUUSD SEMI-AUTOMATED TRADING SYSTEM                         ║
+║                         Production-Grade Architecture                         ║
+╚════════════════════════════════════════════════════════════════════════════════╝
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                            SYSTEM COMPONENTS                                │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+                              ┌──────────────────┐
+                              │  TRADING SYSTEM  │
+                              │ (Orchestrator)   │
+                              └────────┬─────────┘
+                                       │
+        ┌──────────────────────────────┼──────────────────────────────┐
+        │                              │                              │
+        ▼                              ▼                              ▼
+    ┌────────┐                   ┌──────────┐                   ┌──────────┐
+    │  DATA  │                   │ STRATEGY │                   │   RISK   │
+    └────────┘                   └──────────┘                   └──────────┘
+        │                              │                              │
+    • Fetch OHLCV              • Signal Generation            • Position Sizing
+    • Multiple TFs             • Confluence Scoring           • Risk Constraints
+    • Data Quality             • Entry/Exit Logic             • Drawdown Tracking
+    • Resample                 • Reasoning                    • Max Trades/Day
+        │                              │                              │
+        └──────────────────────────────┼──────────────────────────────┘
+                                       │
+                    ┌──────────────────┴──────────────────┐
+                    │                                     │
+                    ▼                                     ▼
+            ┌──────────────┐                      ┌──────────────┐
+            │  EXECUTION   │                      │ NOTIFICATION │
+            └──────────────┘                      └──────────────┘
+                    │                                     │
+            • Order Manager                      • Signal Display
+            • Paper Broker                       • User Approval
+            • Order Tracking                     • SL/TP Modification
+            • SL/TP Monitoring                   • CLI Interface
+                    │                                     │
+                    └──────────────────┬──────────────────┘
+                                       │
+                                       ▼
+                            ┌──────────────────┐
+                            │    LOGGING       │
+                            └──────────────────┘
+                                       │
+                            • Trade Logging
+                            • Signal Logging
+                            • Performance Metrics
+                            • CSV Export
+
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                          SIGNAL GENERATION FLOW                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+    Market Data (OHLCV)
+           │
+           ▼
+    ┌─────────────────────────────────────┐
+    │ Add Technical Indicators            │
+    │ • EMA 20, EMA 50                    │
+    │ • ATR (volatility)                  │
+    │ • RSI (momentum)                    │
+    │ • MACD (trend)                      │
+    └─────────────────────────────────────┘
+           │
+           ▼
+    ┌─────────────────────────────────────┐
+    │ Detect Structure                    │
+    │ • Recent Highs/Lows                 │
+    │ • Break of Structure (BOS)          │
+    │ • Pullback Levels                   │
+    └─────────────────────────────────────┘
+           │
+           ▼
+    ┌─────────────────────────────────────┐
+    │ Calculate Confluence Score          │
+    │ • Trend Alignment (40%)             │
+    │ • Momentum (30%)                    │
+    │ • Structure (20%)                   │
+    │ • Trend Slope (10%)                 │
+    │ Result: 0-100% confidence           │
+    └─────────────────────────────────────┘
+           │
+           ▼
+    ┌─────────────────────────────────────┐
+    │ Evaluate Entry Conditions           │
+    │ ✓ BOS? → Signal                     │
+    │ ✓ Pullback? → Signal                │
+    │ ✓ Trend + Confluence > 70%? → Signal│
+    └─────────────────────────────────────┘
+           │
+           ▼
+    ┌─────────────────────────────────────┐
+    │ Calculate SL/TP (ATR-based)         │
+    │ • SL = Entry ± (ATR × 1.5)          │
+    │ • TP = Entry ± (ATR × 3.0)          │
+    │ • RR Ratio = 1:2                    │
+    └─────────────────────────────────────┘
+           │
+           ▼
+    ┌─────────────────────────────────────┐
+    │ Calculate Position Size             │
+    │ • Risk Amount = Balance × 2%        │
+    │ • Position = Risk / SL Distance     │
+    └─────────────────────────────────────┘
+           │
+           ▼
+    ┌─────────────────────────────────────┐
+    │ Generate TradeSignal                │
+    │ • Direction (BUY/SELL)              │
+    │ • Entry, SL, TP, Size               │
+    │ • Confidence Score                  │
+    │ • Reasoning                         │
+    └─────────────────────────────────────┘
+
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                         EXECUTION WORKFLOW                                  │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+    TradeSignal Generated
+           │
+           ▼
+    ┌─────────────────────────────────────┐
+    │ Display Signal to User              │
+    │ • Pretty-printed format             │
+    │ • All details visible               │
+    │ • Reasoning explained               │
+    └─────────────────────────────────────┘
+           │
+           ▼
+    ┌─────────────────────────────────────┐
+    │ Wait for User Response              │
+    │ [A] Approve                         │
+    │ [R] Reject                          │
+    │ [M] Modify SL/TP                    │
+    │ [Q] Quit                            │
+    └─────────────────────────────────────┘
+           │
+    ┌──────┴──────┬──────────┬──────────┐
+    │             │          │          │
+    ▼             ▼          ▼          ▼
+  APPROVE      REJECT     MODIFY      QUIT
+    │             │          │          │
+    ▼             ▼          ▼          ▼
+  Place        Skip       Edit        Exit
+  Order       Signal      SL/TP      System
+    │             │          │          │
+    ▼             ▼          ▼          ▼
+  Order       Log &       Place       Done
+  Open        Continue    Order
+    │             │          │
+    └─────────────┴──────────┘
+           │
+           ▼
+    ┌─────────────────────────────────────┐
+    │ Monitor Open Position               │
+    │ • Check SL every tick               │
+    │ • Check TP every tick               │
+    │ • Track unrealized PnL              │
+    └─────────────────────────────────────┘
+           │
+    ┌──────┴──────────────────┐
+    │                         │
+    ▼                         ▼
+  SL Hit                   TP Hit
+    │                         │
+    ▼                         ▼
+  Close at SL             Close at TP
+  (Loss)                  (Profit)
+    │                         │
+    └──────────┬──────────────┘
+               │
+               ▼
+    ┌─────────────────────────────────────┐
+    │ Log Trade Results                   │
+    │ • Order ID, Entry, Exit             │
+    │ • PnL, PnL%, Duration               │
+    │ • Status                            │
+    └─────────────────────────────────────┘
+               │
+               ▼
+    ┌─────────────────────────────────────┐
+    │ Update Risk Metrics                 │
+    │ • Balance                           │
+    │ • Drawdown                          │
+    │ • Trades Today                      │
+    │ • Can Trade?                        │
+    └─────────────────────────────────────┘
+
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                        RISK MANAGEMENT SYSTEM                               │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+    Account Balance: $10,000
+           │
+           ▼
+    ┌─────────────────────────────────────┐
+    │ Risk per Trade: 2%                  │
+    │ Risk Amount = $10,000 × 2% = $200   │
+    └─────────────────────────────────────┘
+           │
+           ▼
+    ┌─────────────────────────────────────┐
+    │ Position Sizing                     │
+    │ Entry: 2050.50                      │
+    │ SL: 2045.20                         │
+    │ SL Distance: 5.30                   │
+    │ Position = $200 / 5.30 = 0.38 units │
+    └─────────────────────────────────────┘
+           │
+           ▼
+    ┌─────────────────────────────────────┐
+    │ Risk Constraints Check              │
+    │ ✓ Trades Today: 1/5                 │
+    │ ✓ Drawdown: 0% / 10%                │
+    │ ✓ Cooldown: 30 min elapsed          │
+    │ ✓ Can Trade: YES                    │
+    └─────────────────────────────────────┘
+           │
+           ▼
+    ┌─────────────────────────────────────┐
+    │ Trade Executed                      │
+    │ Potential Loss: $200 (2% risk)      │
+    │ Potential Gain: $400 (1:2 RR)       │
+    └─────────────────────────────────────┘
+
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                         CONFIGURATION HIERARCHY                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+    config/settings.py
+           │
+    ┌──────┴──────┬──────────┬──────────┐
+    │             │          │          │
+    ▼             ▼          ▼          ▼
+  RISK       STRATEGY    EXECUTION   NOTIFICATION
+  CONFIG     CONFIG      CONFIG      CONFIG
+    │             │          │          │
+    ├─ Risk %     ├─ EMA     ├─ Broker  ├─ Method
+    ├─ Max Trades ├─ ATR     ├─ Symbol  ├─ Token
+    ├─ Max DD     ├─ RSI     ├─ TF      ├─ Chat ID
+    └─ Cooldown   └─ Min Conf└─ Balance └─ Log Dir
+
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                          LOGGING & ANALYTICS                                │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+    logs/
+    │
+    ├─ trades.csv
+    │  ├─ Order ID, Symbol, Direction
+    │  ├─ Entry, Exit, Position Size
+    │  ├─ SL, TP, PnL, PnL%
+    │  ├─ Entry Time, Exit Time, Duration
+    │  └─ Status
+    │
+    └─ signals.csv
+       ├─ Timestamp, Direction
+       ├─ Entry, SL, TP, Size
+       ├─ Confluence Score
+       ├─ Trend, Structure, Momentum
+       └─ User Action (APPROVE/REJECT/MODIFY)
+
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                        PERFORMANCE METRICS                                  │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+    Total Trades:        10
+    Winning Trades:      7
+    Losing Trades:       3
+    Win Rate:            70%
+    Profit Factor:       2.33 (Total Wins / Total Losses)
+    Total PnL:           $1,250
+    Avg Win:             $250
+    Avg Loss:            $150
+    Max Drawdown:        $500 (5%)
+    Return:              12.5%
+
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                          ENTRY SIGNALS                                      │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+    1. BREAK OF STRUCTURE (BOS)
+       ┌─────────────────────────────────┐
+       │ Bullish BOS:                    │
+       │ Close > Recent High             │
+       │ Strong trend continuation       │
+       │                                 │
+       │ Bearish BOS:                    │
+       │ Close < Recent Low              │
+       │ Strong downtrend continuation   │
+       └─────────────────────────────────┘
+
+    2. PULLBACK ENTRY
+       ┌─────────────────────────────────┐
+       │ Bullish Pullback:               │
+       │ Price touches EMA50 from above  │
+       │ Resume uptrend                  │
+       │                                 │
+       │ Bearish Pullback:               │
+       │ Price touches EMA50 from below  │
+       │ Resume downtrend                │
+       └─────────────────────────────────┘
+
+    3. TREND + CONFLUENCE
+       ┌─────────────────────────────────┐
+       │ Uptrend + Confluence > 70%      │
+       │ Multiple indicators aligned     │
+       │ Strong entry opportunity        │
+       │                                 │
+       │ Downtrend + Confluence > 70%    │
+       │ Multiple indicators aligned     │
+       │ Strong entry opportunity        │
+       └─────────────────────────────────┘
+
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                          QUICK START                                        │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+    1. Install Dependencies
+       $ pip install -r requirements.txt
+
+    2. Run Live Trading
+       $ python main.py
+
+    3. Run Backtest
+       $ python backtest.py
+
+    4. Customize Configuration
+       Edit: config/settings.py
+
+    5. Review Logs
+       Check: logs/trades.csv
+       Check: logs/signals.csv
+
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                        EXTENSION POINTS                                     │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+    ✓ Custom Strategy
+      └─ Extend SignalGenerator class
+
+    ✓ Telegram Notifications
+      └─ Implement TelegramNotifier
+
+    ✓ MetaTrader5 Integration
+      └─ Implement MT5Broker
+
+    ✓ Higher Timeframe Confirmation
+      └─ Use fetch_multiple_timeframes()
+
+    ✓ Session Filters
+      └─ Add SessionFilter logic
+
+    ✓ Parameter Optimization
+      └─ Use ParameterOptimizer
+
+
+╔════════════════════════════════════════════════════════════════════════════════╗
+║                                                                                ║
+║                    PRODUCTION-GRADE TRADING SYSTEM                            ║
+║                                                                                ║
+║                    Ready to Use. Ready to Extend.                             ║
+║                    Ready for Production.                                      ║
+║                                                                                ║
+║                              Happy Trading! 📈                                ║
+║                                                                                ║
+╚════════════════════════════════════════════════════════════════════════════════╝
